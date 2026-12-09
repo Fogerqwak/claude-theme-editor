@@ -1,7 +1,7 @@
 import type { Hook, Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { PRESETS } from './presets.js'
+import { PRESETS, decode as decodeJSON, encode, themeJSON } from '../docs/themes.js'
 
 type Engine = Parameters<Hook<'command.run'>>[0]
 
@@ -16,12 +16,11 @@ type Code = {
 }
 
 const EDITOR = 'https://fogerqwak.github.io/claude-theme-editor/'
-const USAGE = `Ready themes: ${Object.keys(PRESETS).map(n => '/skin ' + n).join(', ')}. Make your own at ${EDITOR} and paste its line: /skin <code>. /skin off turns it off.`
+const NAMES = Object.keys(PRESETS)
+const USAGE = `Ready themes: ${NAMES.map(n => n.toLowerCase()).join(', ')}, as /skin night. Make your own at ${EDITOR} and paste its line: /skin <code>. /skin off turns it off.`
 
 function decode(code: string): Code {
-  const base64 = code.replace(/-/g, '+').replace(/_/g, '/')
-  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
-  const t = JSON.parse(new TextDecoder().decode(bytes)) as Code
+  const t = decodeJSON(code) as Code
   if (t === null || typeof t !== 'object') throw new Error('not a theme')
   if (t.mode !== 'dark' && t.mode !== 'light') throw new Error('mode must be dark or light')
   if (typeof t.anchors !== 'object' || t.anchors === null) throw new Error('no colors')
@@ -62,7 +61,7 @@ async function apply($: Engine, code: string): Promise<string | undefined> {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'skin', description: 'Theme: night, aero, matrix, directheader, glass, paper, a code from the theme editor, or off' })
+    await $.command.register({ name: 'skin', description: `Theme: ${Object.keys(PRESETS).map(n => n.toLowerCase()).join(', ')}, a code from the theme editor, or off` })
     const saved = await $.store.get('code')
     if (typeof saved === 'string') await apply($, saved)
     return next(e)
@@ -76,7 +75,9 @@ export const register: Register = on => {
       await $.theme.clear()
       return { text: 'Skin off.' }
     }
-    const code = PRESETS[arg.toLowerCase()] ?? arg
+    const name = NAMES.find(n => n.toLowerCase() === arg.toLowerCase())
+    const preset = name === undefined ? undefined : PRESETS[name]
+    const code = name !== undefined && preset !== undefined ? encode(themeJSON({ name, ...preset })) : arg
     const failed = await apply($, code)
     if (failed !== undefined) return { text: `${failed}\n${USAGE}` }
     await $.store.set('code', code)

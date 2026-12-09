@@ -5,7 +5,7 @@ Design your own theme for the Claude desktop app, see it live on a mock of the a
 **Open the editor:** https://fogerqwak.github.io/claude-theme-editor/
 
 - Colors of surfaces and text, five meaning colors (accent, danger, success, warning, pro), a still background (flat color or gradient) and the look of messages: font, cards, roundness, border.
-- Six ready themes to start from: Night, Aero, Matrix, DirectHeader, Glass, Paper.
+- Fourteen ready themes to start from. Dark: Night, Matrix, DirectHeader, Glass, Mono, Fjord, Espresso, Forest, Plum, Ocean. Light: Aero, Paper, Mist, Sand.
 - The editor runs the same contrast check the app does, so it tells you before you paste if the app would refuse to paint your theme.
 - Still backgrounds only, nothing animated and no blur: a theme costs the app nothing while you work.
 
@@ -38,7 +38,7 @@ The app does the drawing, so themes show in the Claude desktop app on macOS, Win
 
 - `docs/`: the editor page, served by GitHub Pages
 - `hooks/register.ts`: the `/skin` command, which turns a code into a theme
-- `hooks/presets.ts`: the six ready themes, as editor codes
+- `docs/themes.js`: the ready themes and the theme code, shared by the page and the mod
 - `hooks/make-colors.js`: palette builder from the Claude Code plugin authoring kit, unchanged (a copy also sits in `docs/`)
 
 Unofficial. Not made by, affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic, PBC.
