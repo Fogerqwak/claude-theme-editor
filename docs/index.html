@@ -203,6 +203,43 @@ for (const name of Object.keys(PRESETS)) {
   b.addEventListener('click', () => { state = structuredClone({ name, ...PRESETS[name] }); render() })
   $('presets').append(b)
 }
+
+// A random theme in good taste: tinted grays from one hue, meaning colors kept as
+// red, green and amber, leaning toward that hue. Retried until the app would paint it.
+const hsl = (h, s, l) => {
+  const f = n => { const k = (n + h / 30) % 12, c = s / 100 * Math.min(l / 100, 1 - l / 100); return Math.round(255 * (l / 100 - c * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }
+  return '#' + f(0) + f(8) + f(4)
+}
+const pick = list => list[Math.floor(Math.random() * list.length)]
+const near = (target, h) => (target + Math.max(-12, Math.min(12, ((h - target + 540) % 360) - 180)) / 3 + 360) % 360
+function randomTheme() {
+  const dark = Math.random() < 0.75
+  const h = Math.floor(Math.random() * 360), s = 6 + Math.random() * 22
+  const L = dark ? 4 + Math.random() * 6 : 90 + Math.random() * 4
+  const anchors = dark
+    ? { 'surface-0': hsl(h, s, L), 'surface-1': hsl(h, s, L + 3), 'surface-2': hsl(h, s, L + 5.5), 'surface-3': hsl(h, s, L + 8),
+        'text-primary': hsl(h, 20, 94), 'text-secondary': hsl(h, 14, 79), 'text-muted': hsl(h, 10, 64) }
+    : { 'surface-0': hsl(h, s, L), 'surface-1': hsl(h, s, L + 3), 'surface-2': hsl(h, s, L + 6), 'surface-3': hsl(h, s, L + 6),
+        'text-primary': hsl(h, 25, 11), 'text-secondary': hsl(h, 16, 28), 'text-muted': hsl(h, 12, 38) }
+  const role = (hue, sat) => hsl(hue, sat, dark ? 68 : 40)
+  const roles = { accent: role((h + pick([0, 0, 30, 180])) % 360, 70), danger: role(near(356, h), 72), success: role(near(140, h), 50), warning: role(near(38, h), 80), pro: role(near(275, h), 60) }
+  const kind = pick(['none', 'color', 'linear', 'linear', 'radial'])
+  const bg = { kind, a: hsl(h, s + 8, dark ? L + 5 : L + 4), b: hsl(h, s, dark ? Math.max(1, L - 3) : L - 6), angle: pick([160, 180, 200]) }
+  return { name: 'Random ' + h, mode: dark ? 'dark' : 'light', anchors, roles, bg, font: pick(['sans', 'sans', 'serif', 'mono']),
+    bubbles: pick(['plain', 'card']), radius: pick([4, 8, 12, 16, 18]), border: pick(['0', '0', '1']) }
+}
+const random = document.createElement('button')
+random.textContent = 'Random'
+random.title = 'A random theme the app will paint'
+random.addEventListener('click', () => {
+  for (let i = 0; i < 20; i++) {
+    const t = randomTheme()
+    const lines = makeColors({ label: t.name, only: t.mode, roles: t.roles, [t.mode]: { gray: { anchors: t.anchors } } }).problems
+    if (!lines.some(l => l.startsWith("Desktop won't paint"))) { state = t; break }
+  }
+  render()
+})
+$('presets').append(random)
 document.addEventListener('click', e => {
   const id = e.target.dataset?.copy
   if (id) copy(e.target, $(id).textContent)

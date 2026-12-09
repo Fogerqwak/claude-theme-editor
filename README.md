@@ -5,7 +5,7 @@ Design your own theme for the Claude desktop app, see it live on a mock of the a
 **Open the editor:** https://fogerqwak.github.io/claude-theme-editor/
 
 - Colors of surfaces and text, five meaning colors (accent, danger, success, warning, pro), a still background (flat color or gradient) and the look of messages: font, cards, roundness, border.
-- Fourteen ready themes to start from. Dark: Night, Matrix, DirectHeader, Glass, Mono, Fjord, Espresso, Forest, Plum, Ocean. Light: Aero, Paper, Mist, Sand.
+- Fourteen ready themes to start from, or a Random button for a fresh theme the app will paint. Dark: Night, Matrix, DirectHeader, Glass, Mono, Fjord, Espresso, Forest, Plum, Ocean. Light: Aero, Paper, Mist, Sand.
 - The editor runs the same contrast check the app does, so it tells you before you paste if the app would refuse to paint your theme.
 - Still backgrounds only, nothing animated and no blur: a theme costs the app nothing while you work.
 
