@@ -72,7 +72,7 @@ export const register: Register = on => {
     const arg = e.args.trim()
     if (arg === '') return { text: USAGE }
     if (arg.toLowerCase() === 'off') {
-      await $.store.set('code', undefined)
+      await $.store.delete('code')
       await $.theme.clear()
       return { text: 'Skin off.' }
     }
