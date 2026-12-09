@@ -1,0 +1,6 @@
+{
+  "name": "theme-editor",
+  "description": "Theme editor for the Claude desktop app",
+  "owner": { "name": "Fogerqwak" },
+  "plugins": [{ "name": "theme-editor", "source": "./" }]
+}

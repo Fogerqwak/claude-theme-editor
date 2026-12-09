@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme Editor for Claude Desktop</title>
+<style>
+  :root { color-scheme: dark; --bg: #0b0b0e; --panel: #131317; --line: #ffffff14; --text: #ececf1; --muted: #8e8e98; --hi: #ffffff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .app { display: grid; grid-template-columns: 360px 1fr; min-height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 20px 40px; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+  h1 { font-size: 17px; margin: 0 0 2px; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 18px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin: 22px 0 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+  .row label { color: #c9c9d1; font-size: 13px; }
+  .color { display: flex; align-items: center; gap: 6px; }
+  input[type=color] { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: none; cursor: pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: none; border-radius: 6px; }
+  input[type=color]::-moz-color-swatch { border: none; border-radius: 6px; }
+  input[type=text], select { background: #0d0d10; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font: 12.5px ui-monospace, monospace; }
+  .hex { width: 78px; }
+  select { font-family: inherit; font-size: 13px; }
+  input[type=range] { width: 130px; accent-color: #9a9aa5; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .presets button, .seg button { background: #1b1b20; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .presets button:hover, .seg button:hover { border-color: #ffffff33; }
+  .seg { display: inline-flex; gap: 4px; }
+  .seg button[aria-pressed=true] { background: #ececf1; color: #111; border-color: #ececf1; }
+  main { padding: 28px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+  /* the mock window, painted from --s0 .. --pro */
+  .win { border-radius: 12px; overflow: hidden; border: 1px solid #ffffff1a; box-shadow: 0 20px 60px #0008; display: grid; grid-template-columns: 210px 1fr; height: 560px; background: var(--s0); color: var(--tp); font-family: var(--font); }
+  .side { background: var(--s1); padding: 14px 12px; border-right: 1px solid color-mix(in srgb, var(--tp) 8%, transparent); font-size: 13px; }
+  .side .new { background: var(--s2); border-radius: 8px; padding: 7px 10px; margin-bottom: 14px; }
+  .side .item { padding: 6px 10px; border-radius: 7px; color: var(--ts); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .item.on { background: var(--s2); color: var(--tp); }
+  .side .cap { color: var(--tm); font-size: 11px; margin: 14px 10px 6px; }
+  .chat { position: relative; display: flex; flex-direction: column; background: var(--backdrop, var(--s0)); min-width: 0; }
+  .bar { padding: 11px 18px; font-size: 13px; color: var(--ts); border-bottom: 1px solid color-mix(in srgb, var(--tp) 7%, transparent); background: color-mix(in srgb, var(--s0) 55%, transparent); }
+  .msgs { flex: 1; overflow: hidden; padding: 18px 26px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; }
+  .user { align-self: flex-end; max-width: 70%; background: var(--ubg); color: var(--tp); border-radius: var(--r); padding: 10px 14px; border: var(--bw) solid color-mix(in srgb, var(--tp) 15%, transparent); }
+  .asst { max-width: 88%; border-radius: var(--r); background: var(--abg); padding: var(--apad); border: var(--abw) solid color-mix(in srgb, var(--tp) 12%, transparent); }
+  .asst p { margin: 0 0 8px; }
+  .asst a { color: var(--accent); }
+  .tool { align-self: flex-start; font-size: 12.5px; color: var(--ts); background: var(--tbg); border-radius: min(var(--r), 12px); padding: 5px 8px; display: flex; gap: 8px; }
+  .tool b { color: var(--tp); font-weight: 600; }
+  .ok { color: var(--success); } .err { color: var(--danger); } .warn { color: var(--warning); }
+  pre { margin: 8px 0 0; background: var(--s1); border: 1px solid color-mix(in srgb, var(--tp) 8%, transparent); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.5 ui-monospace, monospace; color: var(--ts); overflow: hidden; }
+  .k { color: var(--accent); } .s { color: var(--success); } .l { color: var(--pro); } .n { color: var(--danger); } .v { color: var(--warning); }
+  .prompt { margin: 0 22px 18px; background: var(--s2); border-radius: 14px; padding: 12px 14px; color: var(--tm); font-size: 14px; display: flex; justify-content: space-between; align-items: center; border: 1px solid color-mix(in srgb, var(--tp) 9%, transparent); }
+  .send { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); }
+  .pill { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--pro) 22%, transparent); color: var(--pro); margin-left: 6px; }
+
+  .out { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .out h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .out ol { margin: 0; padding-left: 18px; color: #c9c9d1; }
+  .out li { margin: 6px 0; }
+  .line { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .line code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #0d0d10; border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px; font: 12.5px ui-monospace, monospace; }
+  .line button { background: #ececf1; color: #111; border: none; border-radius: 7px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .line button.ghost { background: #1b1b20; color: var(--text); border: 1px solid var(--line); }
+  #checks { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  #checks .bad { color: #ff7b72; }
+  .foot { color: var(--muted); font-size: 11.5px; }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } aside { position: static; max-height: none; } .win { grid-template-columns: 1fr; } .side { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <h1>Theme Editor for Claude Desktop</h1>
+  <p class="sub">Design a theme for the Claude desktop app and see it live. Put it on with one line. Still backgrounds only, so nothing slows the app down.</p>
+
+  <h2>Start from</h2>
+  <div class="presets" id="presets"></div>
+
+  <h2>Theme</h2>
+  <div class="row"><label for="name">Name</label><input type="text" id="name" maxlength="40" style="width:170px;font-family:inherit"></div>
+  <div class="row"><label>Mode</label><span class="seg" id="mode"><button data-v="dark">Dark</button><button data-v="light">Light</button></span></div>
+
+  <h2>Surfaces and text</h2>
+  <div id="anchors"></div>
+
+  <h2>Meaning colors</h2>
+  <div id="roles"></div>
+
+  <h2>Background</h2>
+  <div class="row"><label for="bgkind">Kind</label>
+    <select id="bgkind"><option value="none">Page color</option><option value="color">Flat color</option><option value="linear">Linear gradient</option><option value="radial">Radial gradient</option></select></div>
+  <div id="bg"></div>
+
+  <h2>Messages</h2>
+  <div class="row"><label for="font">Font</label><select id="font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option><option value="cursive">Cursive</option></select></div>
+  <div class="row"><label>Replies</label><span class="seg" id="bubbles"><button data-v="plain">Plain</button><button data-v="card">Card</button></span></div>
+  <div class="row"><label for="radius">Roundness</label><input type="range" id="radius" min="0" max="28"></div>
+  <div class="row"><label>Border</label><span class="seg" id="border"><button data-v="0">None</button><button data-v="1">Thin</button></span></div>
+</aside>
+
+<main>
+  <div class="win" id="win">
+    <div class="side">
+      <div class="new">+ New session</div>
+      <div class="cap">Today</div>
+      <div class="item on">Theme editor</div>
+      <div class="item">Landing page copy</div>
+      <div class="item">Fix the build</div>
+      <div class="cap">Yesterday</div>
+      <div class="item">Clinic outreach plan</div>
+    </div>
+    <div class="chat">
+      <div class="bar">Theme editor <span class="pill">Pro</span></div>
+      <div class="msgs">
+        <div class="user">Make the header sticky and check the build.</div>
+        <div class="tool"><b>Edit</b> src/Header.tsx <span class="ok">+4</span> <span class="err">-1</span></div>
+        <div class="tool"><b>Bash</b> npm run build <span class="ok">passed</span></div>
+        <div class="asst">
+          <p>Done. The header now stays on top while you scroll, and the build <a href="#">passes</a>. One <span class="warn">warning</span> left about an unused import.</p>
+          <pre><span class="k">const</span> <span class="v">header</span> = <span class="n">useSticky</span>(<span class="s">'top'</span>, <span class="l">64</span>)
+<span class="k">export default</span> <span class="n">Header</span></pre>
+        </div>
+      </div>
+      <div class="prompt">Reply to Claude... <span class="send"></span></div>
+    </div>
+  </div>
+
+  <div class="out">
+    <h3>Put it on</h3>
+    <ol>
+      <li>Once: install the mod. In a chat in the Claude desktop app, or a terminal session:
+        <div class="line"><code id="install">/plugin install theme-editor --marketplace Fogerqwak/claude-theme-editor</code><button data-copy="install">Copy</button></div></li>
+      <li>Paste this line in a chat. The theme stays until you send <code>/skin off</code>.
+        <div class="line"><code id="cmd"></code><button data-copy="cmd">Copy</button><button class="ghost" id="share">Copy link</button></div></li>
+    </ol>
+    <div id="checks"></div>
+  </div>
+  <p class="foot">Unofficial. Not made by, affiliated with or endorsed by Anthropic. The contrast check is the one the app runs, from the Claude Code plugin kit.</p>
+</main>
+</div>
+
+<script type="module">
+import { makeColors } from './make-colors.js'
+
+const ANCHORS = [
+  ['surface-0', 'Page'], ['surface-1', 'Cards'], ['surface-2', 'Panels'], ['surface-3', 'Menus'],
+  ['text-primary', 'Text'], ['text-secondary', 'Secondary text'], ['text-muted', 'Muted text'],
+]
+const ROLES = [['accent', 'Accent'], ['danger', 'Danger'], ['success', 'Success'], ['warning', 'Warning'], ['pro', 'Pro']]
+
+const g = (s0, s1, s2, s3, tp, ts, tm) => ({ 'surface-0': s0, 'surface-1': s1, 'surface-2': s2, 'surface-3': s3, 'text-primary': tp, 'text-secondary': ts, 'text-muted': tm })
+const r = (accent, danger, success, warning, pro) => ({ accent, danger, success, warning, pro })
+const msg = { font: 'sans', bubbles: 'plain', radius: 16, border: '0' }
+
+const PRESETS = {
+  Night: { mode: 'dark', anchors: g('#070b16', '#0c1222', '#111829', '#151d31', '#eef3ff', '#c3cde6', '#97a3c2'), roles: r('#7aa2ff', '#ff6b81', '#7be495', '#f5c25b', '#b49bff'),
+    bg: { kind: 'linear', a: '#03050b', b: '#0f1a33', angle: 180 }, ...msg },
+  Aero: { mode: 'light', anchors: g('#e4f1fa', '#eef7fd', '#f7fbfe', '#f7fbfe', '#0d2233', '#2c4a60', '#4a6578'), roles: r('#0a84c6', '#c8323f', '#2f8f4e', '#b06d00', '#6a4fc2'),
+    bg: { kind: 'linear', a: '#8cc9f2', b: '#eaf7ff', angle: 180 }, ...msg, bubbles: 'card', radius: 18 },
+  Matrix: { mode: 'dark', anchors: g('#020805', '#04100a', '#06160d', '#081a10', '#d9ffe4', '#9ef0b8', '#6fc890'), roles: r('#39ff7a', '#ff5f56', '#7dff9e', '#e6d35a', '#5ee6c8'),
+    bg: { kind: 'radial', a: '#06200f', b: '#010603', angle: 180 }, ...msg, font: 'mono', radius: 4 },
+  DirectHeader: { mode: 'dark', anchors: g('#060a13', '#0a1020', '#0c1322', '#131b2c', '#f3f6fb', '#aeb8c9', '#8b95a8'), roles: r('#6699d1', '#ff5a5a', '#34d399', '#eab308', '#9cc3ff'),
+    bg: { kind: 'color', a: '#060a13', b: '#060a13', angle: 180 }, ...msg, radius: 10 },
+  Glass: { mode: 'dark', anchors: g('#0b0b10', '#141419', '#1c1c22', '#212128', '#f5f5f7', '#c7c7cc', '#9a9aa2'), roles: r('#0a84ff', '#ff453a', '#30d158', '#ff9f0a', '#bf5af2'),
+    bg: { kind: 'linear', a: '#1c1c24', b: '#060609', angle: 160 }, ...msg, bubbles: 'card', radius: 18, border: '1' },
+  Paper: { mode: 'light', anchors: g('#efe6d3', '#f4ecdc', '#faf5e9', '#faf5e9', '#2a241d', '#544a3d', '#6a5f50'), roles: r('#2f5d8c', '#b3392f', '#4e7d3a', '#a86f14', '#6d4f94'),
+    bg: { kind: 'none', a: '#efe6d3', b: '#e4d7bd', angle: 180 }, ...msg, font: 'serif', radius: 6 },
+}
+
+let state = structuredClone({ name: 'Night', ...PRESETS.Night })
+const $ = id => document.getElementById(id)
+
+// ---- the theme code: the same JSON the mod reads ----
+function themeJSON(s) {
+  const a = s.anchors
+  const out = { name: s.name || 'Custom', mode: s.mode, anchors: a, roles: s.roles }
+  const { kind, a: c1, b: c2, angle } = s.bg
+  if (kind === 'color') out.backdrop = { color: c1 }
+  if (kind === 'linear') out.backdrop = { gradient: { stops: [c1, c2], angle: Number(angle) } }
+  if (kind === 'radial') out.backdrop = { gradient: { stops: [c1, c2], shape: 'radial' } }
+  const radius = Number(s.radius), bw = Number(s.border)
+  const edge = bw ? { borderColor: a['text-primary'] + '26', borderWidth: 1 } : {}
+  out.style = {
+    Text: { fontFamily: [s.font] },
+    UserMessage: { backgroundColor: a['surface-3'], color: a['text-primary'], radius, paddingX: 14, paddingY: 10, ...edge },
+    ToolUse: { backgroundColor: a['surface-2'], color: a['text-secondary'], radius: Math.min(radius, 12), paddingX: 8 },
+  }
+  if (s.bubbles === 'card') out.style.AssistantMessage = { backgroundColor: a['surface-1'], color: a['text-primary'], radius, padding: 14, ...edge }
+  return out
+}
+const encode = obj => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const decode = code => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))))
+
+// A code back into editor state (for shared links).
+function fromTheme(t) {
+  const b = t.backdrop, gr = b?.gradient
+  const st = t.style ?? {}
+  return {
+    name: t.name, mode: t.mode, anchors: { ...PRESETS.Night.anchors, ...t.anchors }, roles: { ...PRESETS.Night.roles, ...t.roles },
+    bg: b?.color ? { kind: 'color', a: b.color, b: b.color, angle: 180 }
+      : gr ? { kind: gr.shape === 'radial' ? 'radial' : 'linear', a: gr.stops[0], b: gr.stops[1], angle: gr.angle ?? 180 }
+      : { kind: 'none', a: t.anchors['surface-0'], b: t.anchors['surface-2'], angle: 180 },
+    font: st.Text?.fontFamily?.[0] ?? 'sans', bubbles: st.AssistantMessage ? 'card' : 'plain',
+    radius: st.UserMessage?.radius ?? 16, border: st.UserMessage?.borderWidth ? '1' : '0',
+  }
+}
+
+// ---- controls ----
+function colorRow(label, get, set) {
+  const row = document.createElement('div')
+  row.className = 'row'
+  row.innerHTML = `<label>${label}</label><span class="color"><input type="text" class="hex" spellcheck="false"><input type="color"></span>`
+  const [hex, pick] = row.querySelectorAll('input')
+  row.sync = () => { hex.value = get(); pick.value = get() }
+  pick.addEventListener('input', () => { set(pick.value); hex.value = pick.value; render() })
+  hex.addEventListener('input', () => { if (/^#[0-9a-f]{6}$/i.test(hex.value)) { set(hex.value.toLowerCase()); pick.value = hex.value; render() } })
+  return row
+}
+const rows = []
+for (const [key, label] of ANCHORS) { const row = colorRow(label, () => state.anchors[key], v => state.anchors[key] = v); rows.push(row); $('anchors').append(row) }
+for (const [key, label] of ROLES) { const row = colorRow(label, () => state.roles[key], v => state.roles[key] = v); rows.push(row); $('roles').append(row) }
+const bgA = colorRow('Color', () => state.bg.a, v => state.bg.a = v), bgB = colorRow('Second color', () => state.bg.b, v => state.bg.b = v)
+const angle = document.createElement('div')
+angle.className = 'row'
+angle.innerHTML = '<label for="angle">Angle</label><input type="range" id="angle" min="0" max="360" step="5">'
+rows.push(bgA, bgB)
+$('bg').append(bgA, bgB, angle)
+$('angle').addEventListener('input', e => { state.bg.angle = Number(e.target.value); render() })
+$('bgkind').addEventListener('change', e => { state.bg.kind = e.target.value; render() })
+$('name').addEventListener('input', e => { state.name = e.target.value; render() })
+$('font').addEventListener('change', e => { state.font = e.target.value; render() })
+$('radius').addEventListener('input', e => { state.radius = Number(e.target.value); render() })
+for (const id of ['mode', 'bubbles', 'border']) {
+  $(id).addEventListener('click', e => { const v = e.target.dataset?.v; if (v !== undefined) { state[id] = v; render() } })
+}
+for (const name of Object.keys(PRESETS)) {
+  const b = document.createElement('button')
+  b.textContent = name
+  b.addEventListener('click', () => { state = structuredClone({ name, ...PRESETS[name] }); render() })
+  $('presets').append(b)
+}
+document.addEventListener('click', e => {
+  const id = e.target.dataset?.copy
+  if (id) copy(e.target, $(id).textContent)
+})
+$('share').addEventListener('click', e => copy(e.target, location.href))
+function copy(button, text) {
+  navigator.clipboard.writeText(text).then(() => { const was = button.textContent; button.textContent = 'Copied'; setTimeout(() => button.textContent = was, 1200) })
+}
+
+// ---- drawing ----
+const FONTS = { sans: 'system-ui, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'ui-monospace, Menlo, monospace', cursive: '"Comic Sans MS", "Segoe Print", cursive' }
+
+function render() {
+  const s = state, a = s.anchors, w = $('win').style
+  const set = (k, v) => w.setProperty(k, v)
+  set('--s0', a['surface-0']); set('--s1', a['surface-1']); set('--s2', a['surface-2']); set('--s3', a['surface-3'])
+  set('--tp', a['text-primary']); set('--ts', a['text-secondary']); set('--tm', a['text-muted'])
+  for (const [k] of ROLES) set('--' + k, s.roles[k])
+  set('--font', FONTS[s.font])
+  set('--r', s.radius + 'px'); set('--bw', s.border + 'px')
+  set('--ubg', a['surface-3']); set('--tbg', a['surface-2'])
+  set('--abg', s.bubbles === 'card' ? a['surface-1'] : 'transparent')
+  set('--apad', s.bubbles === 'card' ? '14px' : '0'); set('--abw', s.bubbles === 'card' ? s.border + 'px' : '0')
+  const { kind, a: c1, b: c2, angle: deg } = s.bg
+  set('--backdrop', kind === 'color' ? c1 : kind === 'linear' ? `linear-gradient(${deg}deg, ${c1}, ${c2})` : kind === 'radial' ? `radial-gradient(ellipse at center, ${c1}, ${c2})` : a['surface-0'])
+  w.colorScheme = s.mode
+
+  for (const row of rows) row.sync()
+  bgA.hidden = kind === 'none'; bgB.hidden = kind === 'none' || kind === 'color'; angle.hidden = kind !== 'linear'
+  $('angle').value = s.bg.angle; $('bgkind').value = kind
+  $('name').value = s.name; $('font').value = s.font; $('radius').value = s.radius
+  for (const id of ['mode', 'bubbles', 'border']) for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.v === String(s[id])))
+
+  const theme = themeJSON(s)
+  const code = encode(theme)
+  $('cmd').textContent = '/skin ' + code
+  history.replaceState(null, '', '#' + code)
+
+  // The app's own contrast check.
+  let lines
+  try { lines = makeColors({ label: theme.name, only: s.mode, roles: s.roles, [s.mode]: { gray: { anchors: a } } }).problems }
+  catch (error) { lines = ["Desktop won't paint this theme: " + error.message] }
+  const blocking = lines.filter(l => l.startsWith("Desktop won't paint"))
+  $('checks').innerHTML = blocking.length
+    ? blocking.map(l => `<div class="bad">${l.replace(/</g, '&lt;')}</div>`).join('')
+    : lines.length ? `The app will paint this theme. ${lines.length} softer contrast note${lines.length > 1 ? 's' : ''} under the design system's own bar, safe to ignore.` : 'The app will paint this theme. Contrast passes.'
+  for (const b of document.querySelectorAll('[data-copy=cmd]')) b.disabled = blocking.length > 0
+}
+
+if (location.hash.length > 1) {
+  try { state = fromTheme(decode(location.hash.slice(1))) } catch { /* a broken link starts from Night */ }
+}
+render()
+</script>
+</body>
+</html>
