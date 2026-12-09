@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Theme Editor for Claude Desktop</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root { color-scheme: dark; --bg: #0b0b0e; --panel: #131317; --line: #ffffff14; --text: #ececf1; --muted: #8e8e98; --hi: #ffffff; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   .app { display: grid; grid-template-columns: 360px 1fr; min-height: 100vh; }
   aside { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 20px 40px; overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { border-radius: 8px; flex: none; }
   h1 { font-size: 17px; margin: 0 0 2px; font-weight: 650; letter-spacing: -0.01em; }
   .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 18px; }
   h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin: 22px 0 10px; }
@@ -71,7 +75,7 @@
 <body>
 <div class="app">
 <aside>
-  <h1>Theme Editor for Claude Desktop</h1>
+  <h1 class="brand"><img src="logo.png" alt="" width="32" height="32">Theme Editor for Claude Desktop</h1>
   <p class="sub">Design a theme for the Claude desktop app and see it live. Put it on with one line. Still backgrounds only, so nothing slows the app down.</p>
 
   <h2>Start from</h2>
